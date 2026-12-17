@@ -1,5 +1,6 @@
 import re
-from typing import Pattern, Self
+from re import Pattern
+from typing import Self
 
 from ..tags import What, Where, Who
 from .base import BaseMessage, MessageType

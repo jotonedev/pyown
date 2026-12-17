@@ -5,6 +5,8 @@ from pyown.client import Client
 from pyown.messages import ACK, NACK, DimensionRequest
 from pyown.tags import Dimension, Where, Who
 
+log = logging.getLogger(__name__)
+
 
 async def run(host: str, port: int, password: str):
     """Send a custom dimension request to read the gateway's IP address."""
@@ -21,19 +23,19 @@ async def run(host: str, port: int, password: str):
     try:
         resp = await client.read_message()
         if resp == NACK():
-            logging.error("The server did not acknowledge the message")
+            log.error("The server did not acknowledge the message")
             return await client.close()
 
         status = await client.read_message()
-    except asyncio.TimeoutError:
-        logging.error("Timeout while waiting for response")
+    except TimeoutError:
+        log.error("Timeout while waiting for response")
 
     if status == ACK() and resp is not None:
-        logging.info("The server acknowledged the message")
+        log.info("The server acknowledged the message")
         ip = resp.tags[-4:]
         print(f"The ip address of the server is {ip[0]}.{ip[1]}.{ip[2]}.{ip[3]}")
     else:
-        logging.error("The server did not acknowledge the message")
+        log.error("The server did not acknowledge the message")
 
     await client.close()
 

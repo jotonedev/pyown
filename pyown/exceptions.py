@@ -1,11 +1,11 @@
 __all__ = [
-    "OWNException",
-    "ParseError",
+    "InvalidAuthentication",
     "InvalidData",
     "InvalidMessage",
-    "InvalidTag",
     "InvalidSession",
-    "InvalidAuthentication",
+    "InvalidTag",
+    "OWNException",
+    "ParseError",
     "ResponseError",
 ]
 
@@ -19,16 +19,12 @@ class OWNException(Exception):
     It is useful for catching all exceptions in the package.
     """
 
-    pass
-
 
 class ParseError(OWNException):
     """Raised when an error occurs while parsing a message or a tag.
 
     It is a generic exception and should not be raised directly.
     """
-
-    pass
 
 
 class InvalidData(ParseError):
@@ -83,16 +79,10 @@ class InvalidTag(ParseError):
 class InvalidSession(OWNException):
     """Raised when a command is sent using an event session or when event methods are called using a command session."""
 
-    pass
-
 
 class InvalidAuthentication(OWNException):
     """Raised when the authentication fails or an unsupported authentication method is used."""
 
-    pass
-
 
 class ResponseError(OWNException):
     """Raised when an error the server responds with a NACK or responds with an unexpected message."""
-
-    pass

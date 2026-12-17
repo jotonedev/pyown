@@ -1,4 +1,4 @@
-from typing import Final, Type
+from typing import Final
 
 from ..tags import Who
 from .automation import Automation
@@ -9,7 +9,7 @@ from .lighting import Light
 
 __all__ = ["ITEM_TYPES"]
 
-ITEM_TYPES: Final[dict[Who, Type[BaseItem]]] = {
+ITEM_TYPES: Final[dict[Who, type[BaseItem]]] = {
     Who.LIGHTING: Light,
     Who.AUTOMATION: Automation,
     Who.GATEWAY: Gateway,

@@ -1,7 +1,8 @@
 from abc import ABC, abstractmethod
 from asyncio import Task
+from collections.abc import AsyncIterator, Callable, Coroutine
 from enum import Enum, StrEnum, auto
-from typing import AsyncIterator, Callable, Coroutine, Self
+from typing import ClassVar, Self
 
 from ...exceptions import InvalidMessage
 from ...messages import BaseMessage, DimensionResponse, NormalMessage
@@ -10,8 +11,8 @@ from ..base import BaseItem, CoroutineCallback
 
 __all__ = [
     "BaseLight",
-    "WhatLight",
     "LightEvents",
+    "WhatLight",
 ]
 
 
@@ -119,7 +120,7 @@ class BaseLight(BaseItem, ABC):
 
     _who: Who = Who.LIGHTING
 
-    _event_callbacks: dict[LightEvents, list[CoroutineCallback]] = {}
+    _event_callbacks: ClassVar[dict[LightEvents, list[CoroutineCallback]]] = {}
 
     async def turn_on(self):
         """Turns the light on."""

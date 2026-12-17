@@ -32,8 +32,8 @@ documentation = "https://jotonedev.github.io/pyown/"
 
 [dependency-groups]
 dev = [
-    "ruff>=0.15.14",
-    "ty>=0.0.40",
+    "ruff>=0.17.2,<0.18",
+    "ty>=0.0.92,<0.0.93",
     "pytest>=8.3,<10.0",
     "pytest-cov>=5,<8",
     "pytest-asyncio>=0.24,<2.0",

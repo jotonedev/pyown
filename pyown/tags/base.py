@@ -1,13 +1,13 @@
-from typing import Final, Self
+from typing import Final
 
 from ..exceptions import InvalidTag
 
 __all__ = [
+    "VALID_TAG_CHARS",
     "Tag",
     "TagWithParameters",
     "Value",
     "is_valid_tag",
-    "VALID_TAG_CHARS",
 ]
 
 VALID_TAG_CHARS: Final[str] = "0123456789#"
@@ -107,12 +107,10 @@ class TagWithParameters(Tag):
         """Returns the parameters of the tag."""
         return self.string.split("#")[1:]
 
-    def with_parameter(self, parameter: str | int) -> Self:
+    def with_parameter(self, parameter: str | int) -> "TagWithParameters":
         """Returns the tag with the specified parameter."""
         return self.__class__(f"{self}#{parameter}")
 
 
 class Value(Tag):
     """Represents a value tag in a dimension response message."""
-
-    pass

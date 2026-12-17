@@ -12,4 +12,6 @@ class What(TagWithParameters):
     shutters UP, shutters DOWN, etc...)
     """
 
-    pass
+    def with_parameter(self, parameter: str | int) -> "What":
+        """Returns the tag with the specified parameter."""
+        return What(f"{self}#{parameter}")

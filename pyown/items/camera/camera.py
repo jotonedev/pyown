@@ -1,6 +1,7 @@
 from asyncio import Task
+from collections.abc import Callable, Coroutine
 from enum import Enum, StrEnum, auto
-from typing import Callable, Coroutine, Final, Self
+from typing import ClassVar, Final, Self
 
 from ...exceptions import InvalidMessage
 from ...messages import BaseMessage, GenericMessage, NormalMessage
@@ -9,8 +10,8 @@ from ..base import BaseItem, CoroutineCallback
 
 __all__ = [
     "Camera",
-    "WhatCamera",
     "CameraEvents",
+    "WhatCamera",
 ]
 
 
@@ -134,7 +135,7 @@ class Camera(BaseItem):
 
     _who = Who.VIDEO_DOOR_ENTRY
 
-    _event_callbacks: dict[CameraEvents, list[CoroutineCallback]] = {}
+    _event_callbacks: ClassVar[dict[CameraEvents, list[CoroutineCallback]]] = {}
 
     async def receive_video(self):
         """Activates the camera to receive video.

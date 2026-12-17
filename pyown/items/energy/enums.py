@@ -2,7 +2,7 @@ from enum import Enum, StrEnum, auto
 
 from ...tags import Dimension, What
 
-__all__ = ["DimensionEnergy", "WhatEnergy", "TypeEnergy"]
+__all__ = ["DimensionEnergy", "TypeEnergy", "WhatEnergy"]
 
 
 class DimensionEnergy(Dimension, StrEnum):

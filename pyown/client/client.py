@@ -1,7 +1,6 @@
 import asyncio
 import logging
 from asyncio import AbstractEventLoop, Task
-from typing import Optional
 
 from ..exceptions import InvalidMessage, InvalidSession, InvalidTag, ParseError
 from ..items.base import BaseItem
@@ -34,7 +33,7 @@ class Client(BaseClient):
         password: str,
         session_type: SessionType = SessionType.CommandSession,
         *,
-        loop: Optional[AbstractEventLoop] = None,
+        loop: AbstractEventLoop | None = None,
     ):
         """Represents a client connection that connects to an OpenWebNet gateway.
 

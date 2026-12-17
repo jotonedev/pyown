@@ -5,6 +5,8 @@ from pyown.client import Client
 from pyown.messages import ACK, NACK, DimensionRequest, DimensionResponse
 from pyown.tags import Dimension, Where, Who
 
+log = logging.getLogger(__name__)
+
 
 async def run(host: str, port: int, password: str):
     """Send a custom dimension request and print the energy management data."""
@@ -20,25 +22,23 @@ async def run(host: str, port: int, password: str):
     while True:
         try:
             resp = await client.read_message()
-        except asyncio.TimeoutError:
-            logging.error("Timeout")
+        except TimeoutError:
+            log.error("Timeout")
             break
 
         # ACK is the last message
         if isinstance(resp, ACK):
             break
         elif isinstance(resp, NACK):
-            logging.error("Received NACK")
+            log.error("Received NACK")
         elif isinstance(resp, DimensionResponse):
-            logging.info(f"Received response: {resp}")
+            log.info(f"Received response: {resp}")
             print(resp.dimension.parameters)
             month = resp.dimension.parameters[0]
             day = resp.dimension.parameters[1]
             tag = resp.values[0]
             value = resp.values[1]
-            logging.info(
-                f"Month: {month}, Day: {day}, Number of the measure: {tag}, Value: {value}"
-            )
+            log.info(f"Month: {month}, Day: {day}, Number of the measure: {tag}, Value: {value}")
 
     await client.close()
 
