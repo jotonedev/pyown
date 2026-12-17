@@ -1,7 +1,8 @@
 import asyncio
 from abc import ABC
 from asyncio import Task
-from typing import Any, AsyncIterator, Callable, Coroutine, Self
+from collections.abc import AsyncIterator, Callable, Coroutine
+from typing import Any, NoReturn, Self
 
 from ..client import BaseClient
 from ..exceptions import InvalidMessage, ResponseError
@@ -26,6 +27,18 @@ EventMessage = DimensionResponse | DimensionWriting | None
 """Type alias for the event messages that can be received by the item."""
 
 
+class _WhoDescriptor:
+    """Read-only descriptor exposing ``_who`` on both item classes and instances."""
+
+    def __get__(self, instance: "BaseItem | None", owner: type["BaseItem"]) -> Who:
+        if instance is not None:
+            return instance._who
+        return owner._who
+
+    def __set__(self, instance: "BaseItem", value: Any) -> NoReturn:
+        raise AttributeError("property 'who' of 'BaseItem' object has no setter")
+
+
 # TODO: Refactor this class
 class BaseItem(ABC):
     """The base class for all items.
@@ -33,7 +46,7 @@ class BaseItem(ABC):
     This class provides the basic functionality to communicate with the server using the client.
     """
 
-    _who = Who.LIGHTING
+    _who: Who = Who.LIGHTING
 
     def __init__(self, client: BaseClient, where: Where | str, *, who: Who | str | None = None):
         """Initializes the item.
@@ -65,11 +78,8 @@ class BaseItem(ABC):
         """Returns the where value of the item."""
         return self._where
 
-    @classmethod
-    @property
-    def who(cls) -> Who:
-        """Returns the who value of the item."""
-        return cls._who
+    who = _WhoDescriptor()
+    """Returns the who value of the item."""
 
     @property
     def client(self) -> BaseClient:

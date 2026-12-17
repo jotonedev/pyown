@@ -5,16 +5,17 @@ import builtins
 import copy
 import re
 from enum import StrEnum
-from typing import Any, Final, Pattern, Self
+from re import Pattern
+from typing import Any, Final, Self
 
 from ..exceptions import InvalidMessage, InvalidTag
 from ..tags import Where, Who
 from ..tags.base import is_valid_tag
 
 __all__ = [
-    "MessageType",
     "BaseMessage",
     "GenericMessage",
+    "MessageType",
     "parse_message",
 ]
 

@@ -73,16 +73,16 @@ class OWNProtocol(Protocol):
         # In OpenWebNet, the message is always written with ascii characters
         try:
             text = data.decode("ascii").strip()
-        except UnicodeDecodeError as e:
+        except UnicodeDecodeError:
             log.warning(f"Received data not ascii: {data.hex()}")
-            raise e
+            raise
 
         # Sometimes multiple messages can be sent in the same packet
         try:
             messages = [parse_message(msg + "##") for msg in text.split("##") if msg]
         except ParseError as e:
             log.warning(f"Received invalid message: {e}")
-            raise e
+            raise
 
         # If there are no messages, return
         if not messages:

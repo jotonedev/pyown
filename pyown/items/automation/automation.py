@@ -1,6 +1,7 @@
 from asyncio import Task
+from collections.abc import AsyncIterator, Callable, Coroutine
 from enum import Enum, StrEnum, auto
-from typing import AsyncIterator, Callable, Coroutine, Self
+from typing import ClassVar, Self
 
 from ...exceptions import InvalidMessage
 from ...messages import BaseMessage, NormalMessage
@@ -10,8 +11,8 @@ from ..base import BaseItem, CoroutineCallback
 
 __all__ = [
     "Automation",
-    "WhatAutomation",
     "AutomationEvents",
+    "WhatAutomation",
 ]
 
 
@@ -50,7 +51,7 @@ class Automation(BaseItem):
 
     _who = Who.AUTOMATION
 
-    _event_callbacks: dict[AutomationEvents, list[CoroutineCallback]] = {}
+    _event_callbacks: ClassVar[dict[AutomationEvents, list[CoroutineCallback]]] = {}
 
     async def stop(self):
         """Sends a stop command to the automation."""

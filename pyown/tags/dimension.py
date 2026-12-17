@@ -15,4 +15,6 @@ class Dimension(TagWithParameters):
     making it similar to the WHAT tag.
     """
 
-    pass
+    def with_parameter(self, parameter: str | int) -> "Dimension":
+        """Returns the tag with the specified parameter."""
+        return Dimension(f"{self}#{parameter}")

@@ -2,7 +2,7 @@ import asyncio
 import logging
 from abc import ABC, abstractmethod
 from asyncio import AbstractEventLoop, Future, Transport
-from typing import Any, Optional
+from typing import Any
 
 from ..auth import AuthAlgorithm
 from ..auth.hmac import (
@@ -40,7 +40,7 @@ class BaseClient(ABC):
         password: str,
         session_type: SessionType = SessionType.CommandSession,
         *,
-        loop: Optional[AbstractEventLoop] = None,
+        loop: AbstractEventLoop | None = None,
     ):
         """BaseClient constructor.
 
@@ -58,8 +58,8 @@ class BaseClient(ABC):
         self._password = password
         self._session_type = session_type
 
-        self._transport: Optional[Transport] = None
-        self._protocol: Optional[OWNProtocol] = None
+        self._transport: Transport | None = None
+        self._protocol: OWNProtocol | None = None
 
         self._loop = loop or asyncio.get_event_loop()
         self._loop.set_exception_handler(self._exception_handler)

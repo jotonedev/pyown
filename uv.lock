@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.11.4"
 resolution-markers = [
     "python_full_version >= '3.13'",
@@ -1287,8 +1287,8 @@ dev = [
     { name = "pytest-asyncio", specifier = ">=0.24,<2.0" },
     { name = "pytest-cov", specifier = ">=5,<8" },
     { name = "pytest-timeout", specifier = ">=2.3.1" },
-    { name = "ruff", specifier = ">=0.15.14" },
-    { name = "ty", specifier = ">=0.0.40" },
+    { name = "ruff", specifier = ">=0.17.2,<0.18" },
+    { name = "ty", specifier = ">=0.0.92,<0.0.93" },
 ]
 docs = [
     { name = "griffe-inherited-docstrings", specifier = "~=1.0" },

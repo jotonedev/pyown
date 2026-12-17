@@ -6,11 +6,11 @@ from .enum import AuthAlgorithm
 
 __all__ = [
     "client_hmac",
-    "server_hmac",
     "compare_hmac",
     "create_key",
-    "hex_to_digits",
     "digits_to_hex",
+    "hex_to_digits",
+    "server_hmac",
 ]
 
 

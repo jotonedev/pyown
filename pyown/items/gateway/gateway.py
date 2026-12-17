@@ -2,8 +2,9 @@ import datetime
 import ipaddress
 import logging
 from asyncio import Task
+from collections.abc import Sequence
 from enum import StrEnum
-from typing import Any, Sequence
+from typing import Any, ClassVar
 
 from ...client import BaseClient
 from ...exceptions import InvalidMessage
@@ -13,8 +14,8 @@ from ..base import BaseItem, CoroutineCallback, EventMessage
 
 __all__ = [
     "Gateway",
-    "WhatGateway",
     "GatewayModel",
+    "WhatGateway",
 ]
 
 
@@ -94,7 +95,7 @@ class Gateway(BaseItem):
 
     _who = Who.GATEWAY
 
-    _event_callbacks: dict[WhatGateway, list[CoroutineCallback]] = {}
+    _event_callbacks: ClassVar[dict[WhatGateway, list[CoroutineCallback]]] = {}
 
     def __init__(self, client: BaseClient, where: Where | str = ""):
         """Initializes the item.
@@ -108,7 +109,7 @@ class Gateway(BaseItem):
     def _parse_own_timezone(t: Value) -> datetime.timezone:
         if t.string == "":
             # return UTC if the timezone is not set
-            return datetime.timezone.utc
+            return datetime.UTC
 
         sign = t.string[0]
         hours = int(t.string[1:3])
@@ -190,7 +191,7 @@ class Gateway(BaseItem):
         else:
             resp = await self._single_dim_req(WhatGateway.DATE)
 
-        w, d, m, a = resp.values
+        _w, d, m, a = resp.values
         # w is the day of the week, but we don't need it
 
         day = int(d.string)

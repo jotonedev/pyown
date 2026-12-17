@@ -1,4 +1,5 @@
-from typing import AsyncIterator, Callable, Coroutine, Self
+from collections.abc import AsyncIterator, Callable, Coroutine
+from typing import Self
 
 from ...tags import Dimension, Value, Where
 from .base import BaseLight, LightEvents, WhatLight

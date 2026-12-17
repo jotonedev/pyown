@@ -1,5 +1,6 @@
 import re
-from typing import Pattern, Self
+from re import Pattern
+from typing import Self
 
 from ..exceptions import InvalidMessage
 from .base import BaseMessage, MessageType

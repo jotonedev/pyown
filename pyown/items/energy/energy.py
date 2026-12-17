@@ -1,6 +1,7 @@
 from asyncio import Task
+from collections.abc import Callable, Coroutine
 from datetime import datetime
-from typing import Any, Callable, Coroutine, Self
+from typing import Any, ClassVar, Self
 
 from ...client import BaseClient
 from ...exceptions import InvalidMessage, InvalidTag
@@ -28,7 +29,7 @@ class EnergyManagement(BaseItem):
 
     _who = Who.ENERGY_MANAGEMENT
 
-    _event_callbacks: dict[DimensionEnergy, list[CoroutineCallback]] = {}
+    _event_callbacks: ClassVar[dict[DimensionEnergy, list[CoroutineCallback]]] = {}
 
     def __init__(self, client: BaseClient, where: Where | str, *, who: Who | str | None = None):
         """Initializes the item and check if the where tag is valid.
@@ -560,22 +561,18 @@ class EnergyManagement(BaseItem):
 
         # noinspection PyUnusedLocal
         args: tuple[Any, ...]
-        if dim.tag == DimensionEnergy.DAILY_TOTALIZERS_HOURLY_16BIT:
+        if (
+            dim.tag == DimensionEnergy.DAILY_TOTALIZERS_HOURLY_16BIT
+            or dim.tag == DimensionEnergy.MONTHLY_AVERAGE_HOURLY_16BIT
+        ):
             month = int(dim.parameters[0])
             hour = int(message.values[0].string)
             val = float(message.values[1].string)
             args = (item, month, hour, val)
-        elif dim.tag == DimensionEnergy.MONTHLY_AVERAGE_HOURLY_16BIT:
-            month = int(dim.parameters[0])
-            hour = int(message.values[0].string)
-            val = float(message.values[1].string)
-            args = (item, month, hour, val)
-        elif dim.tag == DimensionEnergy.MONTHLY_TOTALIZERS_CURRENT_YEAR_32BIT:
-            month = int(dim.parameters[0])
-            day = int(message.values[0].string)
-            val = float(message.values[1].string)
-            args = (item, month, day, val)
-        elif dim.tag == DimensionEnergy.MONTHLY_TOTALIZERS_LAST_YEAR_32BIT:
+        elif (
+            dim.tag == DimensionEnergy.MONTHLY_TOTALIZERS_CURRENT_YEAR_32BIT
+            or dim.tag == DimensionEnergy.MONTHLY_TOTALIZERS_LAST_YEAR_32BIT
+        ):
             month = int(dim.parameters[0])
             day = int(message.values[0].string)
             val = float(message.values[1].string)
@@ -611,10 +608,10 @@ class EnergyManagement(BaseItem):
             year = int(dim.parameters[0])
             energy = float(message.values[0].string)
             args = (item, month, year, energy)
-        elif dim.tag == DimensionEnergy.PARTIAL_TOTALIZER_CURRENT_MONTH:
-            energy = float(message.values[0].string)
-            args = (item, energy)
-        elif dim.tag == DimensionEnergy.PARTIAL_TOTALIZER_CURRENT_DAY:
+        elif (
+            dim.tag == DimensionEnergy.PARTIAL_TOTALIZER_CURRENT_MONTH
+            or dim.tag == DimensionEnergy.PARTIAL_TOTALIZER_CURRENT_DAY
+        ):
             energy = float(message.values[0].string)
             args = (item, energy)
         elif dim.tag == DimensionEnergy.TOTALIZERS:

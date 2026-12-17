@@ -4,6 +4,8 @@ import logging
 from pyown.client import Client
 from pyown.items.energy import EnergyManagement
 
+log = logging.getLogger(__name__)
+
 
 async def run(host: str, port: int, password: str):
     """Connect to the gateway and read the active power of a meter."""
@@ -21,7 +23,7 @@ async def run(host: str, port: int, password: str):
     )
 
     power = await f520.get_active_power()
-    logging.info(f"Active power: {power}")
+    log.info(f"Active power: {power}")
 
     await client.close()
 

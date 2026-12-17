@@ -1,4 +1,4 @@
-from typing import AsyncIterator
+from collections.abc import AsyncIterator
 
 from ...tags import Where
 from .base import BaseLight, WhatLight

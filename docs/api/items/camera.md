@@ -79,25 +79,27 @@ import asyncio
 from pyown import Client
 from pyown.items.camera import Camera
 
+
 async def main():
     # Connect to the gateway
     async with Client("192.168.1.35", 20000) as client:
         # Create a camera instance for camera 00 (WHERE = 4000)
         camera = Camera(client, "4000")
-        
+
         # Activate the camera to receive video
         await camera.receive_video()
-        
+
         # Adjust camera settings
         await camera.zoom_in()
         await camera.increase_luminosity()
         await camera.increase_contrast()
-        
+
         # Display a specific dial
         await camera.display_dial(1, 1)  # Display DIAL 1-1
-        
+
         # Free resources when done
         await camera.free_resources()
+
 
 asyncio.run(main())
 ```
@@ -139,6 +141,7 @@ You can register callbacks to be notified when camera events occur:
 
 ```python
 from pyown.items.camera import Camera, WhatCamera
+
 
 @Camera.on_status_change
 async def handle_camera_event(camera: Camera, what: WhatCamera):
