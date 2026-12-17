@@ -4,6 +4,7 @@
 name: Test code
 
 on:
+  workflow_call:
   workflow_dispatch:
   push:
     branches:
@@ -49,7 +50,6 @@ jobs:
         python-version: [ "3.11.4", "3.12", "3.13", "3.14" ]
 
     permissions:
-      pull-requests: write
       contents: read
 
     steps:
