@@ -61,11 +61,16 @@ class BaseClient(ABC):
         self._transport: Transport | None = None
         self._protocol: OWNProtocol | None = None
 
-        self._loop = loop or asyncio.get_event_loop()
-        self._loop.set_exception_handler(self._exception_handler)
+        self._loop: AbstractEventLoop | None = loop
 
-        self._on_connection_start: Future[Transport] = self._loop.create_future()
-        self._on_connection_end: Future[Exception | None] = self._loop.create_future()
+        self._on_connection_start: Future[Transport] | None = None
+        self._on_connection_end: Future[Exception | None] | None = None
+
+    def _get_loop(self) -> AbstractEventLoop:
+        """Returns the configured event loop, resolving the running loop lazily if needed."""
+        if self._loop is None:
+            self._loop = asyncio.get_running_loop()
+        return self._loop
 
     def is_cmd_session(self) -> bool:
         """Checks if the session is a command session.
@@ -85,11 +90,19 @@ class BaseClient(ABC):
             TimeoutError: if the server does not respond
             InvalidSession: if the server requires an unknown authentication algorithm
         """
+        loop = self._get_loop()
+        loop.set_exception_handler(self._exception_handler)
+
+        on_connection_start: Future[Transport] = loop.create_future()
+        on_connection_end: Future[Exception | None] = loop.create_future()
+        self._on_connection_start = on_connection_start
+        self._on_connection_end = on_connection_end
+
         try:
-            self._transport, self._protocol = await self._loop.create_connection(
+            self._transport, self._protocol = await loop.create_connection(
                 lambda: OWNProtocol(
-                    on_connection_start=self._on_connection_start,
-                    on_connection_end=self._on_connection_end,
+                    on_connection_start=on_connection_start,
+                    on_connection_end=on_connection_end,
                 ),
                 self._host,
                 self._port,
@@ -98,7 +111,7 @@ class BaseClient(ABC):
             raise TimeoutError("Could not connect to the server")
 
         # Wait for the connection to start
-        await self._on_connection_start
+        await on_connection_start
 
         log.debug("Connection started")
 
