@@ -12,6 +12,10 @@ on:
         type: boolean
         default: false
 
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
@@ -33,7 +37,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Install the project
-        run: uv sync --group docs
+        run: uv sync --frozen --group docs
 
       - name: Set git credentials
         run: |
@@ -42,7 +46,7 @@ jobs:
 
       - name: Build the docs
         id: build
-        run: uv run mkdocs build
+        run: uv run --no-sync mkdocs build
 
       - name: Upload docs
         if: ${{ (github.event.inputs.upload || github.ref_type == 'tag') }}
