@@ -111,10 +111,13 @@ class Client(BaseClient):
             client = self
 
         # loop until the connection is dropped or closed
-        while not self._transport.is_closing():
+        while self._transport is not None and not self._transport.is_closing():
             try:
                 # by putting timeout as None, it will wait indefinitely for a message
                 message = await self.read_message(timeout=None)
+            except ConnectionError as e:
+                log.info("Connection closed, exiting client loop: %s", e)
+                break
             except (ParseError, InvalidMessage, InvalidTag) as e:
                 log.warning("Error reading message: %s", e)
                 continue

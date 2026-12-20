@@ -2,6 +2,7 @@ import asyncio
 import logging
 from asyncio import BaseTransport, Future, Protocol, Queue, Transport
 from threading import Lock
+from typing import NoReturn
 
 from ..exceptions import ParseError
 from ..messages import BaseMessage, parse_message
@@ -11,6 +12,13 @@ __all__ = [
 ]
 
 log = logging.getLogger("pyown.protocol")
+
+
+class _DisconnectSentinel:
+    """Sentinel object enqueued when the underlying transport disconnects."""
+
+
+_DISCONNECT_SENTINEL = _DisconnectSentinel()
 
 
 class OWNProtocol(Protocol):
@@ -38,7 +46,9 @@ class OWNProtocol(Protocol):
         self._on_connection_end: Future[Exception | None] = on_connection_end
 
         # The queue was chosen because it supports both synchronous and asynchronous functions
-        self._messages_queue: Queue[BaseMessage] = asyncio.Queue()
+        self._messages_queue: Queue[BaseMessage | _DisconnectSentinel] = asyncio.Queue()
+        self._closed: bool = False
+        self._close_exc: Exception | None = None
 
         self._lock = Lock()
 
@@ -56,10 +66,15 @@ class OWNProtocol(Protocol):
             log.info(f"Connection lost with exception: {exc}")
         else:
             log.info("Connection lost")
-        if exc is None:
-            self._on_connection_end.set_result(None)
-        else:
-            self._on_connection_end.set_exception(exc)
+        if not self._closed:
+            self._closed = True
+            self._close_exc = exc
+            self._messages_queue.put_nowait(_DISCONNECT_SENTINEL)
+        if not self._on_connection_end.done():
+            if exc is None:
+                self._on_connection_end.set_result(None)
+            else:
+                self._on_connection_end.set_exception(exc)
 
     def data_received(self, data: bytes):
         """Called by the transport class when a packet with data is received.
@@ -121,11 +136,28 @@ class OWNProtocol(Protocol):
         self._transport.write(data)
         log.debug(f"Sent message: {msg}")
 
+    def _raise_disconnect_error(self) -> NoReturn:
+        if isinstance(self._close_exc, ConnectionError):
+            raise self._close_exc
+        if self._close_exc is not None:
+            raise ConnectionError(f"Connection closed: {self._close_exc}") from self._close_exc
+        raise ConnectionError("Connection closed")
+
     async def receive_messages(self) -> BaseMessage:
         """Awaits a message from the server and returns it.
 
         Returns:
             BaseMessage: The message from the server, it will be a subclass of BaseMessage
+
+        Raises:
+            ConnectionError: If the connection is closed before a message is received.
         """
-        messages = await self._messages_queue.get()
-        return messages
+        if self._closed and self._messages_queue.empty():
+            self._raise_disconnect_error()
+
+        message = await self._messages_queue.get()
+        if isinstance(message, _DisconnectSentinel):
+            self._messages_queue.put_nowait(_DISCONNECT_SENTINEL)
+            self._raise_disconnect_error()
+
+        return message
