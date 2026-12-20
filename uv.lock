@@ -1304,7 +1304,7 @@ dev = [
     { name = "pytest-cov", specifier = ">=5,<8" },
     { name = "pytest-timeout", specifier = ">=2.3.1" },
     { name = "ruff", specifier = ">=0.17.2,<0.18" },
-    { name = "ty", specifier = ">=0.0.92,<0.0.93" },
+    { name = "ty", specifier = ">=0.0.102,<0.0.103" },
 ]
 docs = [
     { name = "griffe-inherited-docstrings", specifier = "~=1.0" },
