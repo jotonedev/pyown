@@ -164,7 +164,7 @@ class Client(BaseClient):
                         stack_info=True,
                     )
                 else:
-                    self._loop.create_task(self._check_task_result(tasks))
+                    self._get_loop().create_task(self._check_task_result(tasks))
                     break
         else:
             log.warning(f"Item not found for message {message}")
