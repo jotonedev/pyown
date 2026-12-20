@@ -34,15 +34,9 @@ jobs:
           enable-cache: true
           cache-dependency-glob: "uv.lock"
           version: "0.14.0"
-          python-version: ${{ matrix.python-version }}
 
       - name: Install the project
         run: uv sync --frozen --group docs
-
-      - name: Set git credentials
-        run: |
-          git config --global user.name "${{ github.actor }}"
-          git config --global user.email "${{ github.actor }}@users.noreply.github.com"
 
       - name: Build the docs
         id: build
