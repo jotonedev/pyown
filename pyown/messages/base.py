@@ -10,7 +10,7 @@ from typing import Any, Final, Self
 
 from ..exceptions import InvalidMessage, InvalidTag
 from ..tags import Where, Who
-from ..tags.base import is_valid_tag
+from ..tags.base import VALID_TAG_CHARS, is_valid_tag
 
 __all__ = [
     "BaseMessage",
@@ -51,9 +51,15 @@ class BaseMessage(abc.ABC):
     suffix: Final[str] = "##"  # Suffix of the message
     separator: Final[str] = "*"  # Separator of the tags
 
-    _regex: Pattern[str] = re.compile(
-        r"^\*(?:([0-9]*)(?:#[0-9]*)*\*?)+##$"
-    )  # Regex pattern used to match the message
+    _regex: Pattern[str] = re.compile(r"^\*[0-9#*]*##$")  # Regex pattern used to match the message
+
+    def __init_subclass__(cls, **kwargs: Any) -> None:
+        super().__init_subclass__(**kwargs)
+        if cls.__module__ == __name__ and cls.__name__ == "GenericMessage":
+            _BUILTIN_SUBCLASSES.add(cls)
+        elif cls.__module__ in _BUILTIN_MODULES:
+            _BUILTIN_BY_TYPE[cls._type] = cls
+            _BUILTIN_SUBCLASSES.add(cls)
 
     @abc.abstractmethod
     def __init__(self, *args, **kwargs) -> None:
@@ -146,6 +152,20 @@ class BaseMessage(abc.ABC):
         return None
 
 
+_BUILTIN_MODULES: Final[frozenset[str]] = frozenset(
+    {
+        "pyown.messages.ack",
+        "pyown.messages.nack",
+        "pyown.messages.normal",
+        "pyown.messages.status",
+        "pyown.messages.dimension",
+    }
+)
+_BUILTIN_BY_TYPE: dict[MessageType, type[BaseMessage]] = {}
+_BUILTIN_SUBCLASSES: set[type[BaseMessage]] = set()
+_VALID_BODY_CHARS: Final[frozenset[str]] = frozenset(VALID_TAG_CHARS + BaseMessage.separator)
+
+
 class GenericMessage(BaseMessage):
     """Represents a generic message.
 
@@ -199,26 +219,44 @@ def parse_message(message: str) -> BaseMessage:
 
     message = message.strip()
 
-    tags = (
-        message.removeprefix(BaseMessage.prefix)
-        .removesuffix(BaseMessage.suffix)
-        .split(BaseMessage.separator)
-    )
-
-    # First, check if the message is valid
-    if GenericMessage.pattern().match(message) is None:
+    if not (message.startswith(BaseMessage.prefix) and message.endswith(BaseMessage.suffix)):
         raise InvalidMessage(message)
 
-    # Then, check if the message is a known message
-    # if not, return a GenericMessage
-    for subclass in BaseMessage.__subclasses__():
-        if subclass is GenericMessage:
-            continue
+    body = message.removeprefix(BaseMessage.prefix).removesuffix(BaseMessage.suffix)
+    if not set(body) <= _VALID_BODY_CHARS:
+        raise InvalidMessage(message)
 
-        # noinspection PyUnresolvedReferences
-        match = subclass.pattern().match(message)
-        if match is not None:
-            return subclass.parse(tags)
+    tags = body.split(BaseMessage.separator)
+    tag_count = len(tags)
+    first = tags[0]
+
+    if tag_count == 2:
+        if first == "#":
+            second = tags[1]
+            if second == "1":
+                return _BUILTIN_BY_TYPE[MessageType.ACK].parse(tags)
+            if second == "0":
+                return _BUILTIN_BY_TYPE[MessageType.NACK].parse(tags)
+        elif first.startswith("#"):
+            return _BUILTIN_BY_TYPE[MessageType.STATUS_REQUEST].parse(tags)
+    elif tag_count >= 3:
+        if first.startswith("#") and len(first) >= 2:
+            third = tags[2]
+            if tag_count == 3 and "#" not in third:
+                return _BUILTIN_BY_TYPE[MessageType.DIMENSION_REQUEST].parse(tags)
+            if third.startswith("#") and "#" not in third[1:]:
+                return _BUILTIN_BY_TYPE[MessageType.DIMENSION_WRITING].parse(tags)
+            return _BUILTIN_BY_TYPE[MessageType.DIMENSION_RESPONSE].parse(tags)
+        if tag_count == 3 and first:
+            return _BUILTIN_BY_TYPE[MessageType.NORMAL].parse(tags)
+
+    subclasses = BaseMessage.__subclasses__()
+    if len(subclasses) > len(_BUILTIN_SUBCLASSES):
+        for subclass in subclasses:
+            if subclass in _BUILTIN_SUBCLASSES:
+                continue
+            if subclass.pattern().match(message) is not None:
+                return subclass.parse(tags)
 
     # Default case
     return GenericMessage.parse(tags)
