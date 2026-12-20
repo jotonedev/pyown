@@ -244,6 +244,7 @@ class BaseClient(ABC):
         Raises:
             TimeoutError: if the server does not respond in the given time.
             InvalidSession: if the client is not started.
+            ConnectionError: if the connection is closed while waiting for a message.
         """
         if self._protocol is None:
             raise InvalidSession("Client not started")
@@ -255,11 +256,12 @@ class BaseClient(ABC):
 
     async def close(self) -> None:
         """Close the client."""
-        if self._transport is not None:
-            self._transport.close()
-
+        transport = self._transport
         self._protocol = None
         self._transport = None
+
+        if transport is not None and not transport.is_closing():
+            transport.close()
 
     @abstractmethod
     async def loop(self):
