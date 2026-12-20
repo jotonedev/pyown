@@ -64,6 +64,7 @@ class Client(BaseClient):
 
         Raises:
             KeyError: if the item WHO is not supported.
+            InvalidTag: if the item WHERE tag is not valid for the item type.
         """
         if (who, where) in self._items:
             return self._items[(who, where)]
@@ -137,6 +138,9 @@ class Client(BaseClient):
                 item = self.get_item(who, where, client=client)
             except KeyError:
                 log.info(f"Item type not supported, WHO={who}, WHERE={where}")
+                continue
+            except InvalidTag as e:
+                log.warning("Invalid tag for item, WHO=%s, WHERE=%s: %s", who, where, e)
                 continue
 
             await self._dispatch_callbacks(item, message)
