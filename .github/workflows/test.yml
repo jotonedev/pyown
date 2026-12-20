@@ -11,6 +11,10 @@ on:
       - main
   pull_request:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -27,22 +31,22 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: "uv.lock"
-          version: "latest"
+          version: "0.13.10"
 
       - name: Install the project
-        run: uv sync --all-extras --group dev --no-group docs
+        run: uv sync --frozen --all-extras --group dev --no-group docs
 
       - name: Lint with ruff
         id: lint
-        run: uv run ruff check -v
+        run: uv run --no-sync ruff check -v
 
       - name: Check formatting with ruff
         id: check
-        run: uv run ruff format --check
+        run: uv run --no-sync ruff format --check
 
       - name: Check types
         id: typing
-        run: uv run ty check pyown/
+        run: uv run --no-sync ty check pyown/
 
   test:
     runs-on: ubuntu-slim
@@ -60,12 +64,12 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: "uv.lock"
-          version: "latest"
+          version: "0.13.10"
           python-version: ${{ matrix.python-version }}
 
       - name: Install the project
-        run: uv sync --all-extras --group dev --no-group docs
+        run: uv sync --frozen --all-extras --group dev --no-group docs
 
       - name: Test code
         id: test
-        run: uv run pytest
+        run: uv run --no-sync pytest
