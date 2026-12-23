@@ -1,7 +1,6 @@
 import asyncio
 import logging
-from asyncio import BaseTransport, Future, Protocol, Queue, Transport
-from threading import Lock
+from asyncio import BaseTransport, Event, Future, Protocol, Queue, Transport
 from typing import NoReturn
 
 from ..exceptions import ParseError
@@ -29,7 +28,7 @@ class OWNProtocol(Protocol):
     """
 
     _transport: Transport
-    _lock: Lock
+    _can_write: Event
 
     def __init__(
         self,
@@ -50,7 +49,8 @@ class OWNProtocol(Protocol):
         self._closed: bool = False
         self._close_exc: Exception | None = None
 
-        self._lock = Lock()
+        self._can_write = asyncio.Event()
+        self._can_write.set()
 
     def connection_made(self, transport: BaseTransport):
         """Called by the transport class when the socket is connected to the server."""
@@ -75,6 +75,7 @@ class OWNProtocol(Protocol):
                 self._on_connection_end.set_result(None)
             else:
                 self._on_connection_end.set_exception(exc)
+        self._can_write.set()
 
     def data_received(self, data: bytes):
         """Called by the transport class when a packet with data is received.
@@ -111,12 +112,12 @@ class OWNProtocol(Protocol):
 
     def pause_writing(self):
         """Called when the transport's buffer goes over the high-water mark."""
-        self._lock.acquire()
+        self._can_write.clear()
         log.debug("Paused writing")
 
     def resume_writing(self):
         """Called when the transport buffer drains below the low-water mark."""
-        self._lock.release()
+        self._can_write.set()
         log.debug("Resumed writing")
 
     async def send_message(self, msg: BaseMessage, delay: float = 0.1):
@@ -124,14 +125,20 @@ class OWNProtocol(Protocol):
 
         Args:
             msg (BaseMessage): The message to send
-            delay (float): The delay to wait before sending the message.
-                If the messages are sent too fast, certain servers will respond with invalid messages.
+            delay (float): Deprecated polling delay kept for backwards compatibility.
+
+        Raises:
+            ConnectionResetError: If the connection is closed before or while waiting to write.
         """
         data = msg.bytes
 
-        # block multiple messages from being sent at the same time
-        while self._lock.locked():
-            await asyncio.sleep(delay)
+        if self._on_connection_end.done():
+            raise ConnectionResetError("Connection closed")
+
+        while not self._can_write.is_set():
+            await self._can_write.wait()
+            if self._on_connection_end.done():
+                raise ConnectionResetError("Connection closed")
 
         self._transport.write(data)
         log.debug(f"Sent message: {msg}")

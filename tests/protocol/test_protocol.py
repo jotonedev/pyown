@@ -1,4 +1,5 @@
 import asyncio
+import time
 import unittest
 import unittest.mock
 
@@ -104,3 +105,88 @@ class OWNProtocolTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(self.on_connection_end.result())
         with self.assertRaises(ConnectionError):
             await asyncio.wait_for(self.protocol.receive_messages(), timeout=1.0)
+
+    async def test_send_message_immediate_when_unpaused(self):
+        transport = unittest.mock.MagicMock(spec=asyncio.Transport)
+        self.protocol.connection_made(transport)
+
+        msg = ACK()
+        await asyncio.wait_for(self.protocol.send_message(msg), timeout=1.0)
+        transport.write.assert_called_once_with(msg.bytes)
+
+        # Verify optional delay parameter remains supported for backwards compatibility
+        await asyncio.wait_for(self.protocol.send_message(msg, delay=0.05), timeout=1.0)
+        self.assertEqual(transport.write.call_count, 2)
+
+    async def test_send_message_resumes_immediately_on_resume_writing(self):
+        transport = unittest.mock.MagicMock(spec=asyncio.Transport)
+        self.protocol.connection_made(transport)
+
+        self.protocol.pause_writing()
+        msg = ACK()
+        start = time.perf_counter()
+        send_task = asyncio.create_task(self.protocol.send_message(msg))
+        await asyncio.sleep(0.002)
+        transport.write.assert_not_called()
+
+        self.protocol.resume_writing()
+        await asyncio.wait_for(send_task, timeout=1.0)
+        elapsed_ms = (time.perf_counter() - start) * 1000
+
+        transport.write.assert_called_once_with(msg.bytes)
+        self.assertLess(elapsed_ms, 25.0)
+
+    async def test_pause_and_resume_writing_idempotent(self):
+        transport = unittest.mock.MagicMock(spec=asyncio.Transport)
+        self.protocol.connection_made(transport)
+
+        # Calling resume_writing when not paused must not raise RuntimeError
+        self.protocol.resume_writing()
+        self.protocol.resume_writing()
+
+        # Calling pause_writing multiple times must not deadlock
+        self.protocol.pause_writing()
+        self.protocol.pause_writing()
+
+        msg = ACK()
+        send_task = asyncio.create_task(self.protocol.send_message(msg))
+        await asyncio.sleep(0)
+        self.assertFalse(send_task.done())
+        transport.write.assert_not_called()
+
+        # Single resume_writing unblocks even after repeated pause_writing calls
+        self.protocol.resume_writing()
+        self.protocol.resume_writing()
+        await asyncio.wait_for(send_task, timeout=1.0)
+        transport.write.assert_called_once_with(msg.bytes)
+
+    async def test_send_message_raises_on_connection_lost_while_paused(self):
+        transport = unittest.mock.MagicMock(spec=asyncio.Transport)
+        self.protocol.connection_made(transport)
+
+        self.protocol.pause_writing()
+        task1 = asyncio.create_task(self.protocol.send_message(ACK()))
+        task2 = asyncio.create_task(self.protocol.send_message(NACK()))
+        await asyncio.sleep(0)
+
+        self.assertFalse(task1.done())
+        self.assertFalse(task2.done())
+
+        self.protocol.connection_lost(None)
+
+        for task in (task1, task2):
+            with self.assertRaises(ConnectionResetError):
+                await asyncio.wait_for(task, timeout=1.0)
+
+        transport.write.assert_not_called()
+
+    async def test_send_message_raises_when_already_disconnected(self):
+        transport = unittest.mock.MagicMock(spec=asyncio.Transport)
+        self.protocol.connection_made(transport)
+
+        self.protocol.connection_lost(None)
+
+        with self.assertRaises(ConnectionResetError):
+            await asyncio.wait_for(self.protocol.send_message(ACK()), timeout=1.0)
+
+        transport.write.assert_not_called()
