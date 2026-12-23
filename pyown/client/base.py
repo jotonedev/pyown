@@ -93,10 +93,13 @@ class BaseClient(ABC):
         loop = self._get_loop()
         loop.set_exception_handler(self._exception_handler)
 
+        if self._transport is not None or self._protocol is not None:
+            await self.close()
+
         on_connection_start: Future[Transport] = loop.create_future()
         on_connection_end: Future[Exception | None] = loop.create_future()
-        self._on_connection_start = on_connection_start
-        self._on_connection_end = on_connection_end
+        self._on_connection_start = None
+        self._on_connection_end = None
 
         try:
             self._transport, self._protocol = await loop.create_connection(
@@ -110,44 +113,54 @@ class BaseClient(ABC):
         except OSError:
             raise TimeoutError("Could not connect to the server")
 
-        # Wait for the connection to start
-        await on_connection_start
+        self._on_connection_start = on_connection_start
+        self._on_connection_end = on_connection_end
 
-        log.debug("Connection started")
+        try:
+            # Wait for the connection to start
+            await on_connection_start
 
-        # Handshake
-        # The first packet is from the server, and it's an ACK packet
-        # The second packet is from the client and set the session type
-        # Wait for the first packet
-        async with asyncio.timeout(5):
-            message = await self.read_message()
+            log.debug("Connection started")
 
-        if message.type != MessageType.ACK:
-            raise InvalidAuthentication("Expected ACK message")
+            # Handshake
+            # The first packet is from the server, and it's an ACK packet
+            # The second packet is from the client and set the session type
+            # Wait for the first packet
+            async with asyncio.timeout(5):
+                message = await self.read_message()
 
-        log.debug("Starting handshake")
+            if message.type != MessageType.ACK:
+                raise InvalidAuthentication("Expected ACK message")
 
-        # Send the session type
-        await self.send_message(self._session_type.to_message(), force=True)
-        resp = await self.read_message()
+            log.debug("Starting handshake")
 
-        # Authentication
-        # if the next message is an ACK, the server does not require authentication
-        # if it's a message with only a number, the server requires the open authentication algorithm
-        # if it's a ∗98∗## open command, the server requires the hmac authentication algorithm
-        if resp.type == MessageType.ACK:
-            log.info("No authentication required")
-        elif len(resp.tags) == 1:
-            log.info("Using open authentication")
-            await self._authenticate_open(nonce=resp.tags[0])
-        elif resp.tags[0] == "98":
-            log.info("Using hmac authentication")
-            tag = resp.tags[1]
-            await self._authenticate_hmac(
-                hash_algorithm=tag,
-            )
-        else:
-            raise InvalidAuthentication("Invalid authentication response")
+            # Send the session type
+            await self.send_message(self._session_type.to_message(), force=True)
+            resp = await self.read_message()
+
+            # Authentication
+            # if the next message is an ACK, the server does not require authentication
+            # if it's a message with only a number, the server requires the open authentication algorithm
+            # if it's a ∗98∗## open command, the server requires the hmac authentication algorithm
+            if resp.type == MessageType.ACK:
+                log.info("No authentication required")
+            elif len(resp.tags) == 1:
+                log.info("Using open authentication")
+                await self._authenticate_open(nonce=resp.tags[0])
+            elif resp.tags[0] == "98":
+                log.info("Using hmac authentication")
+                tag = resp.tags[1]
+                await self._authenticate_hmac(
+                    hash_algorithm=tag,
+                )
+            else:
+                raise InvalidAuthentication("Invalid authentication response")
+        except BaseException:
+            if not on_connection_start.done() or on_connection_start.cancelled():
+                self._on_connection_start = None
+                self._on_connection_end = None
+            await self.close()
+            raise
 
         log.info("Client ready")
 
