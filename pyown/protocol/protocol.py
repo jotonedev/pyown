@@ -58,7 +58,8 @@ class OWNProtocol(Protocol):
         if not isinstance(transport, Transport):
             raise TypeError("Expected a full-duplex Transport for the connection")
         self._transport = transport
-        self._on_connection_start.set_result(transport)
+        if not self._on_connection_start.done():
+            self._on_connection_start.set_result(transport)
 
     def connection_lost(self, exc: Exception | None):
         """Called by the transport class when the connection is lost or closed."""
